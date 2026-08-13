@@ -37,7 +37,7 @@ I designed this tool to provide focused and repeatable dictation practice using 
 
 ## 🚀 How to Use | 如何使用
 
-1. Choose a vocabulary list.
+1. Choose a vocabulary list. https://ayun50.github.io/IELTS-Listening-Practice/
 2. Listen to the word or phrase.
 3. Type what you hear.
 4. Click **Check** or press **Enter**.
