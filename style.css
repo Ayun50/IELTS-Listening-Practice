@@ -1,17 +1,107 @@
+/* ==========================================================================
+   雅思词汇听写 —— 单屏适配版
+   设计原则（与 PTE 那两个 app 一致）：
+   1. 垂直节奏全部走 CSS 变量 + clamp()，不再用固定 px 堆叠；
+   2. 尺寸单位不用 vh（移动端地址栏收放会让 vh 跳变），只有外层容器用 100svh 兜底；
+   3. 高度不够时按 max-height 分档压缩留白与字号，而不是让用户滚动；
+   4. 内容区用 flex 吸收多余空间，高屏不会出现卡片被拉散的空白；
+   5. 字母格宽度用 vw 流体计算，长单词通过 .long-row 收窄，绝不折行。
+   ========================================================================== */
+
 * {
     box-sizing: border-box;
     margin: 0;
     padding: 0;
 }
 
+/* ---------- 可调档位：只改这里就能整体缩放 ---------- */
+:root {
+    --pad-y: 20px;
+    --pad-x: 16px;
+    --card-pad-y: 24px;
+    --card-pad-x: 22px;
+    --gap-lg: 18px;
+    --gap-md: 12px;
+    --gap-sm: 8px;
+    --h1-size: 1.6rem;
+    --box-h: 3rem;
+    --box-fs: clamp(1.3rem, 5vw, 2rem);
+    --btn-pad-y: 13px;
+    --btn-fs: 1.1rem;
+    --msg-min-h: 1.6em;
+    --tr-fs: 1.3rem;
+    --select-pad-y: 9px;
+    --select-fs: 1rem;
+}
+
+html {
+    height: 100%;
+}
+
 body {
-    font-family: 'Microsoft YaHei', 'PingFang SC', 'Hiragino Sans GB', 'WenQuanYi Micro Hei', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    background: #f5f5f5;
     min-height: 100vh;
+    min-height: 100svh;
     display: flex;
     justify-content: center;
     align-items: center;
-    padding: 16px;
+    padding: var(--pad-y) var(--pad-x);
+    overflow-y: auto;
+    background: #f5f5f5;
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB",
+        "WenQuanYi Micro Hei", "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+}
+
+.container {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 780px;
+    /* 先给 vh 兜底：微信 X5 一类老内核（Chromium < 108）不认识 svh，
+       不写这行整条 max-height 会被丢弃，卡片就会顶出屏幕变成要滚动。 */
+    max-height: calc(100vh - var(--pad-y) * 2);
+    max-height: calc(100svh - var(--pad-y) * 2);
+    padding: var(--card-pad-y) var(--card-pad-x);
+    border-radius: 18px;
+    background: #ffffff;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+}
+
+/* ---------- 顶部 ---------- */
+header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--gap-sm) var(--gap-md);
+    flex-wrap: wrap;
+    margin-bottom: var(--gap-lg);
+}
+
+/* 英文标题"IELTS Listening Dictation Practice"比中文标题长得多，
+   固定字号会在窄屏折成两行（+26px，矮屏直接顶破一屏）。
+   用 vw 项把字号压到刚好一行，nowrap + ellipsis 作为极端情况的兜底。 */
+h1 {
+    min-width: 0;
+    color: #2c3e50;
+    font-size: clamp(0.8rem, 3.9vw, var(--h1-size));
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* 三个英文标签（Words Practiced / Correct / Correction Rate）比中文长一倍，
+   窄屏必然换行。用 vw 收字号，把它压在两行以内且高度可控。 */
+.stats {
+    display: flex;
+    gap: 3px 10px;
+    flex-wrap: wrap;
+    padding: 4px 12px;
+    border-radius: 30px;
+    background: #ecf0f1;
+    font-size: clamp(0.68rem, 2.55vw, 0.92rem);
+    font-weight: 500;
+    line-height: 1.3;
+    white-space: nowrap;
 }
 
 #accuracy {
@@ -19,241 +109,263 @@ body {
     font-weight: 700;
 }
 
+/* ---------- 进度条 ---------- */
 .info-bar {
     display: flex;
-    justify-content: space-between;
     align-items: center;
-    background: #e8f4f8;
-    padding: 10px 20px;
+    justify-content: space-between;
+    gap: var(--gap-sm);
+    margin-bottom: var(--gap-md);
+    padding: 8px 18px;
     border-radius: 30px;
-    margin-bottom: 20px;
-    font-weight: 500;
+    background: #e8f4f8;
     color: #2c3e50;
+    font-size: 0.95rem;
+    font-weight: 500;
 }
 
 .info-bar span {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
 }
 
-#word-count, #timer-display {
-    font-weight: 700;
-    color: #2980b9;
-    background: white;
-    padding: 4px 12px;
+#word-count,
+#timer-display {
+    min-width: 58px;
+    padding: 3px 10px;
     border-radius: 20px;
-    min-width: 60px;
+    background: #ffffff;
+    color: #2980b9;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
     text-align: center;
 }
 
-.letter-box[data-space="true"] {
-    color: #7f8c8d;           /* gray dot */
-    border-bottom-color: #bdc3c7; /* lighter underline */
+/* ---------- 语音提示条（由脚本注入） ---------- */
+.speech-hint {
+    margin-bottom: var(--gap-md);
+    padding: 6px 12px;
+    border: 1px solid #f5d7a1;
+    border-radius: 12px;
+    background: #fef5e7;
+    color: #8a5a11;
+    font-size: clamp(0.7rem, 2.6vw, 0.85rem);
+    line-height: 1.35;
 }
 
-.container {
-    max-width: 800px;
-    width: 100%;
-    background: white;
-    border-radius: 20px;
-    box-shadow: 0 10px 30px rgba(0,0,0,0.1);
-    padding: 24px;
+.speech-hint[hidden] {
+    display: none;
 }
 
-header {
+/* ---------- 词表选择 ---------- */
+main {
     display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    margin-bottom: 24px;
-}
-
-h1 {
-    font-size: 1.8rem;
-    color: #2c3e50;
-}
-
-.footer {
-    text-align: right;
-    margin-top: 20px;
-    font-size: 0.9rem;
-    color: #7f8c8d;
-    padding-top: 10px;
-    border-top: 1px solid #ecf0f1;
-}
-
-.footer span {
-    font-weight: bold;
-    color: #2980b9; 
-}
-
-.stats {
-    display: flex;
-    gap: 16px;
-    background: #ecf0f1;
-    padding: 8px 16px;
-    border-radius: 30px;
-    font-weight: 500;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
 }
 
 .theme-selector {
-    margin-bottom: 24px;
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: var(--gap-sm);
     flex-wrap: wrap;
+    margin-bottom: var(--gap-md);
 }
 
-.theme-select {
-    padding: 8px 16px;
-    border-radius: 30px;
+.theme-select,
+#theme-left,
+#theme-right {
+    flex: 1 1 200px;
+    width: 100%;
+    min-width: 0;
+    padding: var(--select-pad-y) 16px;
     border: 1px solid #bdc3c7;
-    font-size: 1rem;
-    flex: 1;
-    min-width: 200px;
+    border-radius: 30px;
+    background: #ffffff;
+    color: #2c3e50;
+    font-family: inherit;
+    font-size: var(--select-fs);
 }
 
+/* ---------- 单词卡 ---------- */
 .word-card {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 0;
+    padding: var(--card-pad-y) var(--card-pad-x);
+    border-radius: 14px;
     background: #f8f9fa;
-    border-radius: 16px;
-    padding: 32px 24px;
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.02);
     text-align: center;
-    box-shadow: inset 0 2px 4px rgba(0,0,0,0.02);
+    /* 内容超长时的最后兜底：卡片自身滚动，好过把内容裁掉看不到。
+       正常词条的 tip / 释义都在一屏内，不会触发。 */
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
 }
 
-/* Container for letter boxes and speak button */
 .typing-area {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 16px;
-    margin-bottom: 20px;
-}
-
-.word-row {
-    display: flex;
-    gap: 8px;
-    justify-content: center;
-    flex-wrap: wrap;
+    gap: var(--gap-md);
+    margin-bottom: var(--gap-sm);
 }
 
 .letter-boxes {
     width: 100%;
-}
-
-.letter-boxes {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: var(--gap-sm);
+}
+
+.word-row {
+    display: flex;
+    justify-content: center;
+    /* 不换行：长单词宁可让格子窄一点，也不能把一个单词拆到两行 */
+    flex-wrap: nowrap;
+    gap: clamp(3px, 1vw, 8px);
 }
 
 .letter-box {
-    width: 2.5rem;
-    height: 3rem;
+    width: clamp(1.1rem, 5vw, 2.5rem);
+    height: var(--box-h);
+    min-width: 0;
     border-bottom: 3px solid #2c3e50;
-    font-size: 2rem;
-    font-family: monospace;
-    text-align: center;
-    line-height: 3rem;
-    color: #2c3e50;
     background: transparent;
+    color: #2c3e50;
+    font-family: monospace;
+    font-size: var(--box-fs);
+    line-height: calc(var(--box-h) - 3px);
+    text-align: center;
 }
 
-/* Speak button */
+.word-row.long-row .letter-box {
+    width: clamp(1.02rem, 4.2vw, 2.2rem);
+    font-size: clamp(1.15rem, 4.4vw, 1.8rem);
+}
+
+.letter-box[data-space="true"] {
+    color: #7f8c8d;
+    border-bottom-color: #bdc3c7;
+}
+
 .speak-btn {
-    background: none;
-    border: none;
-    font-size: 2rem;
-    cursor: pointer;
-    padding: 8px;
-    border-radius: 50%;
-    transition: background 0.2s;
-    width: 3rem;
-    height: 3rem;
+    width: 2.9rem;
+    height: 2.9rem;
     display: flex;
     align-items: center;
     justify-content: center;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    font-size: 1.9rem;
+    line-height: 1;
+    cursor: pointer;
+    transition: background 0.2s;
 }
 
-.speak-btn:hover {
-    background: #e9ecef;
+.speak-btn.is-unavailable {
+    opacity: 0.55;
+}
+
+.speak-btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
 }
 
 .hidden-input {
     position: absolute;
+    left: 50%;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    border: 0;
     opacity: 0;
-    width: 0;
-    height: 0;
     pointer-events: none;
 }
 
+/* ---------- 按钮 ---------- */
 .button-group {
     display: flex;
-    gap: 12px;
     justify-content: center;
-    margin-top: 8px;
+    gap: var(--gap-md);
     flex-wrap: wrap;
+    margin-top: var(--gap-sm);
+}
+
+.action-btn,
+.show-answer-btn {
+    min-width: 150px;
+    padding: var(--btn-pad-y) 28px;
+    border: 0;
+    border-radius: 40px;
+    color: #ffffff;
+    font-family: inherit;
+    font-size: var(--btn-fs);
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.1s;
 }
 
 .action-btn {
-    padding: 14px 32px;
     background: #2ecc71;
-    color: white;
-    border: none;
-    border-radius: 40px;
-    font-size: 1.2rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background 0.2s, transform 0.1s;
     box-shadow: 0 4px 6px rgba(46, 204, 113, 0.3);
-    min-width: 160px;
-}
-
-.action-btn:hover:not(:disabled) {
-    background: #27ae60;
-    transform: translateY(-2px);
-}
-
-.action-btn:disabled {
-    background: #bdc3c7;
-    cursor: not-allowed;
-    opacity: 0.6;
-    box-shadow: none;
 }
 
 .show-answer-btn {
-    padding: 14px 32px;
     background: #f39c12;
-    color: white;
-    border: none;
-    border-radius: 40px;
-    font-size: 1.2rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background 0.2s, transform 0.1s;
     box-shadow: 0 4px 6px rgba(243, 156, 18, 0.3);
-    min-width: 160px;
 }
 
-.show-answer-btn:hover:not(:disabled) {
-    background: #e67e22;
-    transform: translateY(-2px);
-}
-
+.action-btn:disabled,
 .show-answer-btn:disabled {
     background: #bdc3c7;
+    box-shadow: none;
     cursor: not-allowed;
     opacity: 0.6;
-    box-shadow: none;
 }
 
-/* Duplicate rules removed (clean) */
+/* 触屏上 :hover 会「粘住」，只在真正能悬停的设备启用 */
+@media (hover: hover) {
+    .speak-btn:hover:not(:disabled) {
+        background: #e9ecef;
+    }
 
+    .action-btn:hover:not(:disabled) {
+        background: #27ae60;
+        transform: translateY(-2px);
+    }
+
+    .show-answer-btn:hover:not(:disabled) {
+        background: #e67e22;
+        transform: translateY(-2px);
+    }
+}
+
+/* 键盘操作必须看得见焦点 */
+.action-btn:focus-visible,
+.show-answer-btn:focus-visible,
+.speak-btn:focus-visible,
+.theme-select:focus-visible,
+#theme-left:focus-visible,
+#theme-right:focus-visible {
+    outline: 3px solid #2980b9;
+    outline-offset: 2px;
+}
+
+/* ---------- 反馈区 ---------- */
 .message {
-    min-height: 40px;
-    margin: 16px 0 8px;
+    min-height: var(--msg-min-h);
+    margin: var(--gap-sm) 0 0;
+    font-size: 0.95rem;
     font-weight: 500;
+    line-height: 1.4;
 }
 
 .error {
@@ -264,112 +376,519 @@ h1 {
     color: #27ae60;
 }
 
+/* 空的时候不占位，出字时不会把整页顶开（高度由 word-card 吸收） */
+.message:empty,
+.translation:empty {
+    display: none;
+}
+
 .translation {
-    font-size: 1.4rem;
+    margin: 6px 0 0;
     color: #2c3e50;
-    margin: 8px 0;
+    font-size: var(--tr-fs);
+    line-height: 1.35;
 }
 
 .tip {
-    color: #c0392b;
-    background: #fadbd8;
-    padding: 8px 16px;
-    border-radius: 30px;
-    font-weight: 600;
-    font-size: 1rem;
     display: inline-block;
-    margin-top: 8px;
+    align-self: center;
+    margin-top: 6px;
+    padding: 6px 14px;
+    border-radius: 20px;
+    background: #fadbd8;
+    color: #c0392b;
+    font-size: 0.92rem;
+    font-weight: 600;
+    line-height: 1.35;
 }
 
 .tip:empty {
     display: none;
 }
 
-/* ========== MEDIA QUERIES ========== */
+/* ---------- 页脚 ---------- */
+.footer {
+    margin-top: var(--gap-md);
+    padding-top: var(--gap-sm);
+    border-top: 1px solid #ecf0f1;
+    color: #7f8c8d;
+    font-size: 0.85rem;
+    text-align: right;
+}
 
-/* Phones (max-width: 600px) */
+.footer span {
+    color: #2980b9;
+    font-weight: 700;
+}
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* ==========================================================================
+   宽度分档
+   ========================================================================== */
 @media (max-width: 600px) {
-    .container {
-        padding: 16px;
+    :root {
+        --pad-y: 12px;
+        --pad-x: 10px;
+        --card-pad-y: 16px;
+        --card-pad-x: 12px;
+        --gap-lg: 13px;
+        --h1-size: 1.28rem;
+        --btn-fs: 1.02rem;
+        --tr-fs: 1.12rem;
+        --select-pad-y: 7px;
+        --select-fs: 0.9rem;
     }
-    h1 {
-        font-size: 1.5rem;
+
+    header {
+        gap: 6px;
     }
+
     .stats {
-        font-size: 0.9rem;
-        gap: 8px;
+        font-size: 0.84rem;
+        padding: 5px 12px;
+        gap: 6px 10px;
     }
-    .letter-box {
-        width: 2rem;
-        height: 2.5rem;
-        font-size: 1.5rem;
-        line-height: 2.5rem;
+
+    .info-bar {
+        font-size: 0.87rem;
+        padding: 7px 14px;
     }
+
+    .word-card {
+        padding: var(--card-pad-y) 10px;
+    }
+
+    .action-btn,
+    .show-answer-btn {
+        min-width: 126px;
+        padding: var(--btn-pad-y) 20px;
+    }
+
+    .footer {
+        font-size: 0.76rem;
+        letter-spacing: -0.01em;
+        white-space: nowrap;
+    }
+}
+
+@media (max-width: 360px) {
+    :root {
+        --card-pad-x: 10px;
+        --h1-size: 1.14rem;
+        --box-fs: clamp(1.1rem, 4.7vw, 1.55rem);
+        --btn-fs: 0.95rem;
+    }
+
+    .action-btn,
+    .show-answer-btn {
+        min-width: 110px;
+        padding: 11px 16px;
+    }
+}
+
+/* 宽屏只放宽容器，不放大垂直尺寸 */
+@media (min-width: 1200px) and (min-height: 800px) {
+    .container {
+        max-width: 860px;
+    }
+}
+
+/* ==========================================================================
+   高度分档（用 px 断点，不随地址栏收放重排）
+   ========================================================================== */
+@media (max-height: 820px) {
+    :root {
+        --pad-y: 16px;
+        --card-pad-y: 20px;
+        --gap-lg: 16px;
+        --h1-size: 1.45rem;
+    }
+}
+
+@media (max-height: 720px) {
+    :root {
+        --pad-y: 12px;
+        --card-pad-y: 15px;
+        --gap-lg: 12px;
+        --gap-md: 9px;
+        --gap-sm: 6px;
+        --h1-size: 1.28rem;
+        --box-h: 2.6rem;
+        --btn-pad-y: 10px;
+        --btn-fs: 1rem;
+        --msg-min-h: 1.35em;
+        --tr-fs: 1.1rem;
+        --select-pad-y: 6px;
+        --select-fs: 0.88rem;
+    }
+
     .speak-btn {
-        font-size: 1.8rem;
         width: 2.5rem;
         height: 2.5rem;
+        font-size: 1.6rem;
     }
+
 }
 
-/* Tablets (601px – 1024px) */
-@media (min-width: 601px) and (max-width: 1024px) {
-    .letter-box {
-        width: 3rem;
-        height: 3.5rem;
-        font-size: 2.2rem;
-        line-height: 3.5rem;
+@media (max-height: 640px) {
+    :root {
+        --pad-y: 8px;
+        --card-pad-y: 10px;
+        --gap-lg: 9px;
+        --gap-md: 7px;
+        --gap-sm: 5px;
+        --h1-size: 1.05rem;
+        --box-h: 2rem;
+        --box-fs: clamp(1.05rem, 4.4vw, 1.6rem);
+        --btn-pad-y: 8px;
+        --btn-fs: 0.95rem;
+        --msg-min-h: 1.15em;
+        --tr-fs: 1rem;
+        --select-pad-y: 4px;
+        --select-fs: 0.82rem;
     }
-    .speak-btn {
-        font-size: 2.5rem;
-        width: 3.5rem;
-        height: 3.5rem;
-    }
-    .typing-area {
-        gap: 24px;
-    }
-    .button-group {
-        gap: 20px;
-    }
-}
 
-/* Large desktops (≥1200px) */
-@media (min-width: 1200px) {
-    .container {
-        max-width: 1000px;
-        padding: 32px;
-    }
-    h1 {
-        font-size: 2.2rem;
-    }
-    .letter-box {
-        width: 3rem;
-        height: 3.5rem;
-        font-size: 2.4rem;
-        line-height: 3.5rem;
-    }
-    .speak-btn {
-        font-size: 2.5rem;
-        width: 3.5rem;
-        height: 3.5rem;
-    }
-    .info-bar {
-        padding: 12px 24px;
-        font-size: 1.2rem;
-    }
     .stats {
-        font-size: 1.2rem;
-        padding: 10px 20px;
+        font-size: 0.82rem;
+        padding: 4px 11px;
+    }
+
+    .info-bar {
+        font-size: 0.84rem;
+        padding: 6px 13px;
+    }
+
+    #word-count,
+    #timer-display {
+        padding: 2px 9px;
+    }
+
+    .speak-btn {
+        width: 2.2rem;
+        height: 2.2rem;
+        font-size: 1.4rem;
+    }
+
+    .message {
+        font-size: 0.88rem;
+    }
+
+    .tip {
+        padding: 5px 12px;
+        font-size: 0.84rem;
+    }
+
+    .footer {
+        display: none;   /* 矮屏优先保证练习区完整 */
     }
 }
 
-/* Accessibility and state fixes */
-.sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
-.tip:empty { display:none; }
-.speak-btn:disabled { cursor:not-allowed; opacity:.45; }
-.letter-box[data-space="true"] { border-bottom-color:transparent; }
-@media (max-width:600px) {
-  .info-bar { gap:8px; padding:10px 12px; }
-  .info-bar span { flex-wrap:wrap; }
-  .action-btn,.show-answer-btn { min-width:130px; padding:12px 22px; }
+@media (max-height: 560px) {
+    :root {
+        --pad-y: 6px;
+        --card-pad-y: 9px;
+        --card-pad-x: 12px;
+        --gap-lg: 7px;
+        --gap-md: 6px;
+        --gap-sm: 4px;
+        --h1-size: 1rem;
+        --box-h: 1.85rem;
+        --btn-pad-y: 7px;
+        --btn-fs: 0.88rem;
+        --msg-min-h: 1.15em;
+        --tr-fs: 0.92rem;
+        --select-pad-y: 3px;
+        --select-fs: 0.78rem;
+    }
+
+    .stats {
+        font-size: 0.72rem;
+        padding: 2px 9px;
+        gap: 2px 8px;
+    }
+
+    .info-bar {
+        font-size: 0.76rem;
+        padding: 3px 10px;
+    }
+
+    .speech-hint {
+        padding: 4px 9px;
+        font-size: 0.72rem;
+        line-height: 1.35;
+    }
+
+    .speak-btn {
+        width: 1.85rem;
+        height: 1.85rem;
+        font-size: 1.15rem;
+    }
+
+    .action-btn,
+    .show-answer-btn {
+        min-width: 104px;
+        padding: var(--btn-pad-y) 14px;
+    }
+
+    .message {
+        font-size: 0.8rem;
+    }
+
+    .tip {
+        padding: 3px 10px;
+        font-size: 0.8rem;
+    }
+
+    /* 横屏时两个下拉框并排，省下一行高度 */
+    .theme-select,
+    #theme-left,
+    #theme-right {
+        flex: 1 1 140px;
+    }
+}
+
+/* 320 宽 + 460~520 高：比纯高度分档再多占 10px（英文统计栏两行），单独收一档。
+   放在 560 档之后、460 档之前，保证更矮的档位仍能覆盖它。 */
+@media (max-width: 380px) and (min-height: 461px) and (max-height: 520px) {
+    :root {
+        --card-pad-y: 7px;
+        --gap-md: 5px;
+        --box-h: 1.62rem;
+        --msg-min-h: 1em;
+        --tr-fs: 0.88rem;
+    }
+
+    .tip {
+        padding: 3px 9px;
+        font-size: 0.76rem;
+    }
+
+    .message {
+        font-size: 0.78rem;
+    }
+}
+
+@media (max-height: 460px) {
+    /* 横屏窄窗口：两个下拉框并排，各占一半，竖排会多占一整行 ~40px。
+       sr-only 的 label 是绝对定位，不会成为网格项。 */
+    .theme-selector {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        align-items: center;
+    }
+
+    .theme-select,
+    #theme-left,
+    #theme-right {
+        flex: none;
+        width: 100%;
+        padding: var(--select-pad-y) 10px;
+    }
+
+    :root {
+        --pad-y: 4px;
+        --card-pad-y: 6px;
+        --card-pad-x: 10px;
+        --gap-md: 4px;
+        --gap-sm: 3px;
+        --box-h: 1.6rem;
+        --msg-min-h: 1.05em;
+        --tr-fs: 0.85rem;
+    }
+
+    header {
+        margin-bottom: 4px;
+    }
+
+    .info-bar {
+        padding: 2px 8px;
+        margin-bottom: 4px;
+    }
+
+    .speech-hint {
+        padding: 3px 8px;
+        font-size: 0.68rem;
+    }
+
+    .button-group {
+        gap: 8px;
+        margin-top: 4px;
+    }
+
+    .action-btn,
+    .show-answer-btn {
+        min-width: 96px;
+        padding: 6px 12px;
+        font-size: 0.82rem;
+    }
+
+    .message,
+    .translation,
+    .tip {
+        line-height: 1.25;
+    }
+}
+
+/* 极窄屏（iPhone SE 一代这类 320px） */
+@media (max-width: 340px) {
+    .letter-box {
+        font-size: clamp(1rem, 4.6vw, 1.4rem);
+        border-bottom-width: 2px;
+    }
+
+    .translation {
+        font-size: 1rem;
+    }
+
+    .tip {
+        font-size: 0.8rem;
+        padding: 4px 10px;
+    }
+
+    .speech-hint {
+        font-size: 0.75rem;
+        padding: 6px 10px;
+    }
+
+    .stats,
+    .info-bar {
+        font-size: 0.78rem;
+    }
+}
+
+/* ==========================================================================
+   极矮屏兜底（≤380px 高，基本只出现在横屏旧机型）
+   ========================================================================== */
+@media (max-height: 400px) {
+    :root {
+        --pad-y: 3px;
+        --card-pad-y: 4px;
+        --card-pad-x: 8px;
+        --gap-lg: 3px;
+        --gap-md: 2px;
+        --gap-sm: 2px;
+        --box-h: 1.3rem;
+        --msg-min-h: 1em;
+        --tr-fs: 0.78rem;
+    }
+
+    .container {
+        border-radius: 12px;
+    }
+
+    .stats {
+        font-size: 0.66rem;
+        padding: 0 7px;
+    }
+
+    .info-bar {
+        padding: 0 8px;
+        margin-bottom: 2px;
+    }
+
+    #word-count,
+    #timer-display {
+        padding: 0 7px;
+        min-width: 48px;
+    }
+
+    .speech-hint {
+        padding: 2px 7px;
+        font-size: 0.64rem;
+    }
+
+    .speak-btn {
+        width: 1.55rem;
+        height: 1.55rem;
+        font-size: 0.95rem;
+    }
+
+    .button-group {
+        gap: 6px;
+        margin-top: 3px;
+    }
+
+    .action-btn,
+    .show-answer-btn {
+        min-width: 88px;
+        padding: 4px 10px;
+        font-size: 0.76rem;
+    }
+
+    .message {
+        font-size: 0.72rem;
+    }
+
+    .tip {
+        padding: 2px 8px;
+        font-size: 0.7rem;
+    }
+}
+
+/* 横屏手机且屏幕窄：标题让位给练习区 */
+@media (max-height: 560px) and (max-width: 620px) {
+    h1 {
+        display: none;
+    }
+}
+
+/* ==========================================================================
+   窄屏 + 中等高度（641~780px）
+   英文界面比中文多两处占高：统计栏三个长标签折两行（+22px）、
+   两个下拉框竖排（+40px）。只按高度分档时 641~780 这段会溢出，
+   所以对窄屏单独再压一档。
+   ========================================================================== */
+@media (max-width: 620px) and (min-height: 641px) and (max-height: 780px) {
+    :root {
+        --pad-y: 10px;
+        --card-pad-y: 12px;
+        --gap-lg: 10px;
+        --gap-md: 8px;
+        --gap-sm: 5px;
+        --h1-size: 1.1rem;
+        --box-h: 2.15rem;
+        --box-fs: clamp(1.05rem, 4.4vw, 1.6rem);
+        --btn-pad-y: 9px;
+        --btn-fs: 0.95rem;
+        --msg-min-h: 1.15em;
+        --tr-fs: 1.02rem;
+        --select-pad-y: 5px;
+        --select-fs: 0.85rem;
+    }
+
+    .stats {
+        padding: 3px 10px;
+        gap: 2px 8px;
+    }
+
+    .info-bar {
+        padding: 5px 12px;
+        font-size: 0.84rem;
+    }
+
+    .speak-btn {
+        width: 2.3rem;
+        height: 2.3rem;
+        font-size: 1.45rem;
+    }
+
+    .message {
+        font-size: 0.9rem;
+    }
+
+    .tip {
+        padding: 5px 12px;
+        font-size: 0.85rem;
+    }
 }
